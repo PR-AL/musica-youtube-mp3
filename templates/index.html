@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Convierte enlaces de videos de YouTube en archivos MP3 desde tu computadora.">
+  <meta name="color-scheme" content="light dark">
+  <title>YouTube a MP3 · Convertidor local</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23be123c'/%3E%3Cpath d='M26 44V22l20-4v20' fill='none' stroke='white' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='21' cy='44' r='6' fill='white'/%3E%3Ccircle cx='41' cy='40' r='6' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+  <div class="backdrop" aria-hidden="true">
+    <span class="backdrop__orb backdrop__orb--rose"></span>
+    <span class="backdrop__orb backdrop__orb--amber"></span>
+  </div>
+
+  <main class="shell">
+    <header class="hero">
+      <p class="eyebrow">
+        <span class="eyebrow__dot" aria-hidden="true"></span>
+        Convertidor local · MP3 a 192 kbps
+      </p>
+      <h1>De YouTube a <span class="grad">MP3</span></h1>
+      <p class="hero__lead">
+        Pega el enlace de un video y descarga su audio en MP3, listo para escuchar donde quieras.
+      </p>
+    </header>
+
+    <section class="card converter" aria-labelledby="converter-title">
+      <h2 id="converter-title" class="visually-hidden">Convertir un video de YouTube</h2>
+      <form id="convert-form" class="convert-form" novalidate>
+        <label class="field-label" for="url-input">Enlace del video</label>
+        <div class="field">
+          <span class="field__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+            </svg>
+          </span>
+          <input
+            id="url-input"
+            name="url"
+            type="url"
+            inputmode="url"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            placeholder="https://www.youtube.com/watch?v=..."
+            aria-describedby="url-hint"
+            required
+          >
+          <button type="button" id="paste-btn" class="btn btn--ghost btn--small field__paste">Pegar</button>
+        </div>
+        <p id="url-hint" class="hint">
+          Acepta enlaces de youtube.com, youtu.be, Shorts, directos y YouTube Music.
+        </p>
+
+        <div id="form-error" class="alert alert--error" role="alert" hidden>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="12"/>
+            <line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+          <span id="form-error-text"></span>
+        </div>
+
+        <button type="submit" id="submit-btn" class="btn btn--primary btn--block">
+          <span class="btn__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 18V5l12-2v13"/>
+              <circle cx="6" cy="18" r="3"/>
+              <circle cx="18" cy="16" r="3"/>
+            </svg>
+          </span>
+          <span class="spinner" aria-hidden="true"></span>
+          <span id="submit-label">Convertir a MP3</span>
+        </button>
+      </form>
+    </section>
+
+    <section id="job-panel" class="card job" aria-labelledby="job-title" data-state="queued" hidden>
+      <div class="job__head">
+        <div class="job__badge" id="job-badge" data-state="queued" aria-hidden="true">
+          <svg class="icon-music" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V5l12-2v13"/>
+            <circle cx="6" cy="18" r="3"/>
+            <circle cx="18" cy="16" r="3"/>
+          </svg>
+          <svg class="icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+          <svg class="icon-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="12"/>
+            <line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+        </div>
+        <div class="job__meta">
+          <p class="job__status" id="job-status">En cola…</p>
+          <h2 class="job__title" id="job-title">Obteniendo información del video…</h2>
+        </div>
+        <span class="job__pct" id="job-pct" hidden>0%</span>
+      </div>
+
+      <div
+        class="progress"
+        id="progress-wrap"
+        role="progressbar"
+        aria-label="Progreso de la conversión"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="0"
+      >
+        <div class="progress__bar" id="progress-bar"></div>
+      </div>
+
+      <p class="alert alert--error job__error" id="job-error" role="alert" hidden></p>
+
+      <div class="job__result" id="job-result" hidden>
+        <audio id="job-audio" class="audio" controls preload="metadata"></audio>
+        <div class="job__actions">
+          <a id="download-link" class="btn btn--primary" href="#" download>
+            <span class="btn__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+            </span>
+            Descargar MP3
+          </a>
+          <button type="button" id="new-btn" class="btn btn--ghost">Convertir otro</button>
+        </div>
+        <p class="job__note">
+          También guardamos una copia en la carpeta <code>descargas/</code> de la aplicación.
+        </p>
+      </div>
+    </section>
+
+    <section id="history-section" class="card history" aria-labelledby="history-title" hidden>
+      <div class="history__head">
+        <h2 id="history-title">Conversiones recientes</h2>
+      </div>
+      <ul id="history-list" class="history__list"></ul>
+    </section>
+
+    <footer class="footer">
+      <p>Proyecto educativo. Descarga solo contenido que tengas derecho a usar.</p>
+    </footer>
+  </main>
+
+  <div id="sr-status" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>
